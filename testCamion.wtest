@@ -1,0 +1,410 @@
+import almacen.*
+import cosas.*
+import camion.*
+import caminos.*
+
+
+describe "camion test" {
+  test "carga y descarga" {
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(knightRider)
+    assert.equals(#{bumblebee, knightRider}, camion.cosas())
+    camion.descargar(bumblebee)
+    assert.equals(#{knightRider}, camion.cosas())
+    assert.throwsException({camion.cargar(knightRider)})
+    assert.throwsException({camion.descargar(bumblebee)})
+  }
+
+  test "todo peso par" {
+    // Set
+    arenaGranel.peso(50)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.that(camion.pesoPar()) 
+  }
+
+  test "sin peso par" {
+    // Set
+    arenaGranel.peso(51)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.notThat(camion.pesoPar()) 
+  }
+
+  test "alguno pesa 50" {
+    // Set
+    arenaGranel.peso(50)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.that(camion.algunaCargaConPeso(50)) 
+  }
+
+  test "camion con peso aceptable" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.notThat(camion.excesoDePeso()) 
+  }
+
+  test "camion excedido en peso" {
+    // Set
+    paqueteLadrillos.cantLadrillos(400)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.that(camion.excesoDePeso()) 
+  }
+
+  test "nivel de peligrosidad" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(bateriaAntiaerea)
+    assert.equals(#{bumblebee, bateriaAntiaerea}, camion.cosas())
+    camion.cargar(residuosRadiactivos)
+    assert.equals(#{bumblebee, bateriaAntiaerea, residuosRadiactivos}, camion.cosas())
+
+    // Assert
+    assert.equals(bateriaAntiaerea, camion.cosaDePeligrosidad(0))
+    assert.equals(bumblebee, camion.cosaDePeligrosidad(15))
+
+    // Act
+    bumblebee.cambiarModo()
+
+    // Assert
+    assert.equals(bumblebee , camion.cosaDePeligrosidad(30))
+  }
+
+  test "mas peligroso 15" {
+    // Set
+    bateriaAntiaerea.cargarMisiles()
+
+    // Act
+    camion.cargar(knightRider)
+    assert.equals(#{knightRider}, camion.cosas())
+    camion.cargar(bateriaAntiaerea)
+    assert.equals(#{knightRider, bateriaAntiaerea}, camion.cosas())
+
+    // Assert
+    assert.equals(#{bateriaAntiaerea}, camion.masPeligrosoQueNivel(15))
+    assert.equals(#{bateriaAntiaerea}, camion.masPeligrosoQue(bumblebee))
+    assert.equals(#{knightRider, bateriaAntiaerea}, camion.masPeligrosoQueNivel(2))
+  }
+
+  test "Puede circular en ruta" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.that(camion.puedeCircularEnRuta(20))
+  }
+
+test "No puede circular en ruta" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+    bumblebee.cambiarModo()
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.notThat(camion.puedeCircularEnRuta(20))
+  }
+
+  test "contenedor con arena y knight rider" {
+    // Set
+    arenaGranel.peso(50)
+
+    // Assert
+    assert.equals(100, contenedorPortuario.peso())
+    assert.equals(0, contenedorPortuario.nivelPeligrosidad())
+    
+    // Act
+    contenedorPortuario.cargar(knightRider)
+    assert.equals(#{knightRider}, contenedorPortuario.cosas())
+    contenedorPortuario.cargar(arenaGranel)
+    assert.equals(#{knightRider, arenaGranel}, contenedorPortuario.cosas())
+
+    // Assert
+    assert.equals(650, contenedorPortuario.peso())
+    assert.equals(10, contenedorPortuario.nivelPeligrosidad())
+  }
+
+  test "embalaje a Knight Rider" {
+    embalajeDeSeguridad.cosaQueCubre(knightRider)
+    assert.equals(500, embalajeDeSeguridad.peso())
+    assert.equals(5, embalajeDeSeguridad.nivelPeligrosidad())
+
+    embalajeDeSeguridad.cosaQueCubre(bumblebee)
+    assert.equals(800, embalajeDeSeguridad.peso())
+    assert.equals(7.5, embalajeDeSeguridad.nivelPeligrosidad())
+  }
+
+  test "peso entre 5 y 1000" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.that(camion.pesoEntre(5,1000))
+  }
+
+  test "cosa mas pesada" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.equals(bumblebee, camion.cosaMasPesada())
+  }
+
+  test "peso de las cosas" {
+    // Set
+    paqueteLadrillos.cantLadrillos(300)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{bumblebee, paqueteLadrillos}, camion.cosas())
+
+    // Assert
+    assert.equals([800, 600], camion.pesoDeCosas())
+  }
+
+  test "total bultos" {
+    // Set
+    paqueteLadrillos.cantLadrillos(50)
+    embalajeDeSeguridad.cosaQueCubre(residuosRadiactivos)
+
+    // Act
+    contenedorPortuario.cargar(bumblebee)
+    assert.equals(#{bumblebee}, contenedorPortuario.cosas())
+    contenedorPortuario.cargar(knightRider)
+    assert.equals(#{bumblebee, knightRider}, contenedorPortuario.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{paqueteLadrillos}, camion.cosas())
+    camion.cargar(bateriaAntiaerea)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel}, camion.cosas())
+    camion.cargar(contenedorPortuario)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel, contenedorPortuario}, camion.cosas())
+    camion.cargar(embalajeDeSeguridad)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel, contenedorPortuario, embalajeDeSeguridad}, camion.cosas())
+
+    // Assert
+    assert.equals(9, camion.totalBulto())
+  }
+
+  test "sufrir accidente caso 1" {
+    // Set
+    paqueteLadrillos.cantLadrillos(100)
+    residuosRadiactivos.peso(30)
+    embalajeDeSeguridad.cosaQueCubre(residuosRadiactivos)
+    bateriaAntiaerea.cargarMisiles()
+    arenaGranel.peso(50)
+
+    // Act
+    contenedorPortuario.cargar(bumblebee)
+    assert.equals(#{bumblebee}, contenedorPortuario.cosas())
+    contenedorPortuario.cargar(knightRider)
+    assert.equals(#{bumblebee, knightRider}, contenedorPortuario.cosas())
+    camion.cargar(paqueteLadrillos)
+    assert.equals(#{paqueteLadrillos}, camion.cosas())
+    camion.cargar(bateriaAntiaerea)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel}, camion.cosas())
+    camion.cargar(contenedorPortuario)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel, contenedorPortuario}, camion.cosas())
+    camion.cargar(embalajeDeSeguridad)
+    assert.equals(#{paqueteLadrillos, bateriaAntiaerea, arenaGranel, contenedorPortuario, embalajeDeSeguridad}, camion.cosas())
+
+    // Assert
+    assert.that(bumblebee.modoAuto())
+    assert.that(bateriaAntiaerea.contieneMisiles())
+    assert.equals(2980, camion.pesoTotal())
+
+    // Act
+    camion.accidentarse()
+
+    // Assert
+    assert.notThat(bumblebee.modoAuto())
+    assert.notThat(bateriaAntiaerea.contieneMisiles())
+    assert.equals(2876, camion.pesoTotal())
+    assert.equals(88, paqueteLadrillos.cantLadrillos())
+    assert.equals(70, arenaGranel.peso())
+    assert.equals(30, residuosRadiactivos.peso())
+  }
+
+  test "Caso: ruta 9 exitoso" {
+    // Set
+    almacen.recibirEntrega([knightRider, residuosRadiactivos])
+    arenaGranel.peso(50)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.that(bumblebee.modoAuto())
+    assert.equals(50, arenaGranel.peso())
+
+    // Act
+    camion.transportar(almacen, ruta9)
+
+    // Assert 
+    assert.equals([knightRider, residuosRadiactivos, bumblebee, arenaGranel], almacen.cosasAlmacenadas())
+    assert.equals(#{}, camion.cosas())
+  }
+
+  test "Caso: ruta 9 fallido por peligrosidad" {
+    // Set
+    almacen.recibirEntrega([knightRider, residuosRadiactivos])
+    arenaGranel.peso(50)
+    bumblebee.cambiarModo()
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.notThat(bumblebee.modoAuto())
+    assert.equals(50, arenaGranel.peso())
+
+    // Act
+    assert.throwsException({camion.transportar(almacen, ruta9)})
+
+    // Assert 
+    assert.equals([knightRider, residuosRadiactivos], almacen.cosasAlmacenadas())
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+  }
+
+  test "Caso: ruta 9 fallido por exceso de peso" {
+    // Set
+    almacen.recibirEntrega([knightRider, residuosRadiactivos])
+    arenaGranel.peso(2000)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.equals(2000, arenaGranel.peso())
+
+    // Act
+    assert.throwsException({camion.transportar(almacen, ruta9)})
+
+    // Assert 
+    assert.equals([knightRider, residuosRadiactivos], almacen.cosasAlmacenadas())
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+  }
+
+  test "Caso: caminos vecinales exitoso" {
+    // Set
+    caminoVecinal.pesoAceptable(2000)
+    almacen.recibirEntrega([knightRider, residuosRadiactivos])
+    arenaGranel.peso(50)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.that(bumblebee.modoAuto())
+    assert.equals(50, arenaGranel.peso())
+
+    // Act
+    camion.transportar(almacen, caminoVecinal)
+
+    // Assert 
+    assert.equals([knightRider, residuosRadiactivos, bumblebee, arenaGranel], almacen.cosasAlmacenadas())
+    assert.equals(#{}, camion.cosas())
+  }
+
+  test "Caso: caminos vecinales fallido" {
+    // Set
+    caminoVecinal.pesoAceptable(300)
+    almacen.recibirEntrega([knightRider, residuosRadiactivos])
+    arenaGranel.peso(50)
+
+    // Act
+    camion.cargar(bumblebee)
+    assert.equals(#{bumblebee}, camion.cosas())
+    camion.cargar(arenaGranel)
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+
+    // Assert
+    assert.that(bumblebee.modoAuto())
+    assert.equals(50, arenaGranel.peso())
+
+    // Act
+    assert.throwsException({camion.transportar(almacen, caminoVecinal)})
+
+    // Assert 
+    assert.equals([knightRider, residuosRadiactivos], almacen.cosasAlmacenadas())
+    assert.equals(#{bumblebee, arenaGranel}, camion.cosas())
+  }
+}
